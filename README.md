@@ -2,7 +2,7 @@
 
 MenuCalc is a compact macOS menu bar calculator built with SwiftUI and AppKit. It lives in the menu bar, opens in a native `NSPopover`, and focuses on fast everyday calculations without a full app window.
 
-![MenuCalc screenshot](docs/images/MenuCalc.png)
+<img src="docs/images/MenuCalc.png" alt="MenuCalc screenshot" width="420" />
 
 ## Features
 
