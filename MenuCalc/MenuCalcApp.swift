@@ -21,6 +21,8 @@ struct MenuCalcApp: App {
             return
         }
 
+        NSApp.setActivationPolicy(.accessory)
+
         if let icon = NSImage(named: "AppIcon") ??
             Bundle.main.path(forResource: "AppIcon", ofType: "icns")
                 .flatMap({ NSImage(contentsOfFile: $0) }) {

@@ -20,6 +20,8 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
     private let viewModel = CalculatorViewModel()
     private lazy var hostingController = NSHostingController(rootView: makeCalculatorView())
     private var configureStatusItemAttempts = 0
+    private var localEventMonitor: Any?
+    private var globalEventMonitor: Any?
     private let templateIcon = StatusBarController.makeCalculatorStatusIcon(
         strokeColor: NSColor.black,
         isTemplate: true
@@ -86,7 +88,7 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
             width: StatusPopoverLayout.calculatorWidth,
             height: StatusPopoverLayout.calculatorHeight
         )
-        popover.behavior = .transient
+        popover.behavior = .applicationDefined
         popover.animates = true
         popover.delegate = self
         popover.contentViewController = hostingController
@@ -108,8 +110,78 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
         statusItem.button?.highlight(true)
     }
 
+    func popoverDidShow(_ notification: Notification) {
+        configurePopoverWindowForFullscreen()
+        startEventMonitors()
+    }
+
     func popoverDidClose(_ notification: Notification) {
         statusItem.button?.highlight(false)
+        stopEventMonitors()
+    }
+
+    private func configurePopoverWindowForFullscreen() {
+        guard let window = hostingController.view.window else { return }
+
+        window.collectionBehavior.formUnion([.canJoinAllSpaces, .fullScreenAuxiliary])
+        window.level = .statusBar
+    }
+
+    private func startEventMonitors() {
+        guard localEventMonitor == nil, globalEventMonitor == nil else { return }
+
+        let mouseEvents: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+
+        localEventMonitor = NSEvent.addLocalMonitorForEvents(matching: [mouseEvents, .keyDown]) {
+            [weak self] event in
+            guard let self else { return event }
+
+            if event.type == .keyDown, event.keyCode == 53 {
+                self.closePopover(nil)
+                return nil
+            }
+
+            if self.shouldClosePopover(for: event) {
+                self.closePopover(nil)
+            }
+
+            return event
+        }
+
+        globalEventMonitor = NSEvent.addGlobalMonitorForEvents(matching: mouseEvents) { [weak self] event in
+            guard let self, self.shouldClosePopover(for: event) else { return }
+            self.closePopover(nil)
+        }
+    }
+
+    private func stopEventMonitors() {
+        if let localEventMonitor {
+            NSEvent.removeMonitor(localEventMonitor)
+            self.localEventMonitor = nil
+        }
+
+        if let globalEventMonitor {
+            NSEvent.removeMonitor(globalEventMonitor)
+            self.globalEventMonitor = nil
+        }
+    }
+
+    private func shouldClosePopover(for event: NSEvent) -> Bool {
+        guard popover.isShown else { return false }
+
+        if let popoverWindow = hostingController.view.window,
+           event.window === popoverWindow {
+            return false
+        }
+
+        if let statusButton = statusItem.button,
+           let buttonWindow = statusButton.window,
+           event.window === buttonWindow {
+            let buttonFrame = statusButton.convert(statusButton.bounds, to: nil)
+            return !buttonFrame.contains(event.locationInWindow)
+        }
+
+        return true
     }
 
     private static func makeCalculatorStatusIcon(strokeColor: NSColor, isTemplate: Bool) -> NSImage {
