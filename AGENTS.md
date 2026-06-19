@@ -6,7 +6,7 @@
 
 ## Build, Test, and Development Commands
 
-Open the project in Xcode with `open MenuCalc.xcodeproj`. For CLI builds, use `xcodebuild -project MenuCalc.xcodeproj -scheme MenuCalc -configuration Debug build`; this succeeds in the current repo. List schemes and configurations with `xcodebuild -list -project MenuCalc.xcodeproj`. There is no test target yet, so `xcodebuild test` will not run until one is added.
+Open the project in Xcode with `open MenuCalc.xcodeproj`. For CLI builds, use `xcodebuild -project MenuCalc.xcodeproj -scheme MenuCalc -configuration Debug build`; this succeeds in the current repo. List schemes and configurations with `xcodebuild -list -project MenuCalc.xcodeproj`. Run tests with `xcodebuild -project MenuCalc.xcodeproj -scheme MenuCalc -configuration Debug -destination 'platform=macOS' test`.
 
 ## Coding Style & Naming Conventions
 
@@ -14,7 +14,7 @@ Follow existing Swift conventions: 4-space indentation, one primary type per fil
 
 ## Testing Guidelines
 
-This repository currently has no automated test bundle. When adding tests, create a dedicated `MenuCalcTests` target and keep evaluator coverage first, especially for parsing, invalid input, formatting, and history behavior. Name files after the unit under test, for example `ExpressionEvaluatorTests.swift`, and use method names like `testEvaluateRejectsInvalidExpression()`.
+This repository has a `MenuCalcTests` target. Keep evaluator coverage first, especially for parsing, invalid input, formatting, and history behavior. Name files after the unit under test, for example `ExpressionEvaluatorTests.swift`, and use method names like `testEvaluateRejectsInvalidExpression()`.
 
 ## Commit & Pull Request Guidelines
 

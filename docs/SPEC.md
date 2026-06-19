@@ -20,6 +20,7 @@ A fast, great-looking macOS menu bar calculator for quick, everyday calculations
 - Evaluate when the user presses Enter or `=`.
 - If the expression ends with one dangling operator, soften it on `=` instead of erroring.
 - Show an error state for malformed expressions that cannot be softened.
+- Percent uses the current additive/subtractive expression as its base, so `50 + 10%` evaluates as `55`; standalone and multiplicative percentages still convert the trailing number to a decimal percent.
 
 ## Clipboard (v1)
 

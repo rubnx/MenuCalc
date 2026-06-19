@@ -49,6 +49,18 @@ final class CalculatorViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.secondaryDisplayText, "8 + 1")
     }
 
+    func testDisplayExpressionPreservesTypedFractionalZeros() {
+        let viewModel = makeViewModel()
+
+        enter("2+0.0000", into: viewModel)
+
+        XCTAssertEqual(viewModel.expression, "2 + 0.0000")
+        XCTAssertEqual(
+            viewModel.primaryDisplayText.replacingOccurrences(of: ",", with: "."),
+            "2 + 0.0000"
+        )
+    }
+
     func testPasteNormalizesSupportedSymbols() {
         let pasteboard = FakePasteboard(initialString: "1,5 × 2\n")
         retainForTestLifetime(pasteboard)
@@ -87,6 +99,16 @@ final class CalculatorViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.primaryDisplayText, "12 + − 3")
     }
 
+    func testToggleSignNormalizesTinyRoundedNegativeZero() {
+        let viewModel = makeViewModel()
+
+        enter("0.0000000000001", into: viewModel)
+        viewModel.toggleSign()
+
+        XCTAssertEqual(viewModel.expression, "0")
+        XCTAssertEqual(viewModel.primaryDisplayText, "0")
+    }
+
     func testApplyPercentTransformsTrailingNumber() {
         let viewModel = makeViewModel()
 
@@ -98,6 +120,94 @@ final class CalculatorViewModelTests: XCTestCase {
             viewModel.primaryDisplayText.replacingOccurrences(of: ",", with: "."),
             "0.5"
         )
+    }
+
+    func testApplyPercentUsesAdditiveExpressionAsBase() {
+        let viewModel = makeViewModel()
+
+        enter("50+10", into: viewModel)
+        viewModel.applyPercent()
+        viewModel.evaluate()
+
+        XCTAssertTrue(viewModel.justEvaluated)
+        XCTAssertEqual(viewModel.expression, "55")
+        XCTAssertEqual(viewModel.primaryDisplayText, "55")
+    }
+
+    func testApplyPercentUsesSubtractiveExpressionAsBase() {
+        let viewModel = makeViewModel()
+
+        enter("50-10", into: viewModel)
+        viewModel.applyPercent()
+        viewModel.evaluate()
+
+        XCTAssertTrue(viewModel.justEvaluated)
+        XCTAssertEqual(viewModel.expression, "45")
+        XCTAssertEqual(viewModel.primaryDisplayText, "45")
+    }
+
+    func testApplyPercentUsesPastedSubtractionAsBase() {
+        let pasteboard = FakePasteboard(initialString: "50-10")
+        retainForTestLifetime(pasteboard)
+        let viewModel = CalculatorViewModel(pasteboard: pasteboard)
+        retainForTestLifetime(viewModel)
+
+        viewModel.pasteExpression()
+        viewModel.applyPercent()
+        viewModel.evaluate()
+
+        XCTAssertTrue(viewModel.justEvaluated)
+        XCTAssertEqual(viewModel.expression, "45")
+        XCTAssertEqual(viewModel.primaryDisplayText, "45")
+    }
+
+    func testApplyPercentUsesParenthesizedExpressionAsBaseBeforeClosingGroup() {
+        let viewModel = makeViewModel()
+
+        enter("(50+10", into: viewModel)
+        viewModel.applyPercent()
+        viewModel.toggleParentheses()
+        viewModel.evaluate()
+
+        XCTAssertTrue(viewModel.justEvaluated)
+        XCTAssertEqual(viewModel.expression, "55")
+        XCTAssertEqual(viewModel.primaryDisplayText, "55")
+    }
+
+    func testApplyPercentPreservesLargeDecimalBasePrecision() {
+        let viewModel = makeViewModel()
+
+        enter("12345678901234567890+10", into: viewModel)
+        viewModel.applyPercent()
+        viewModel.evaluate()
+
+        XCTAssertTrue(viewModel.justEvaluated)
+        XCTAssertEqual(viewModel.expression, "13580246791358024679")
+        XCTAssertEqual(
+            String(viewModel.primaryDisplayText.filter(\.isNumber)),
+            "13580246791358024679"
+        )
+    }
+
+    func testApplyPercentKeepsMultiplicationAsDecimalPercent() {
+        let viewModel = makeViewModel()
+
+        enter("50*10", into: viewModel)
+        viewModel.applyPercent()
+        viewModel.evaluate()
+
+        XCTAssertTrue(viewModel.justEvaluated)
+        XCTAssertEqual(viewModel.expression, "5")
+        XCTAssertEqual(viewModel.primaryDisplayText, "5")
+    }
+
+    func testDisplayExpressionPreservesLongIntegerDigits() {
+        let viewModel = makeViewModel()
+        let longNumber = "12345678901234567890"
+
+        enter(longNumber, into: viewModel)
+
+        XCTAssertEqual(String(viewModel.primaryDisplayText.filter(\.isNumber)), longNumber)
     }
 
     func testToggleParenthesesClosesAnOpenGroup() {
